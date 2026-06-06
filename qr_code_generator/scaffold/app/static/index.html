@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Control Panel</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --panel-alt: #f8fafc;
+      --text: #152033;
+      --muted: #5f6b7a;
+      --line: #d9e1ea;
+      --accent: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --danger: #b42318;
+      --danger-soft: #fee4e2;
+      --success: #027a48;
+      --success-soft: #d1fadf;
+      --shadow: 0 18px 48px rgba(21, 32, 51, 0.08);
+      --radius: 8px;
+      --transition: 180ms ease;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      background: linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
+      color: var(--text);
+    }
+
+    a {
+      color: var(--accent);
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      transition: transform var(--transition), background-color var(--transition), border-color var(--transition), box-shadow var(--transition);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid rgba(29, 78, 216, 0.22);
+      outline-offset: 2px;
+    }
+
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 20px 56px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 36px;
+      line-height: 1.05;
+    }
+
+    .subhead {
+      max-width: 720px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel + .panel {
+      margin-top: 20px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 20px 10px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .panel-note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .panel-body {
+      padding: 0 20px 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+    }
+
+    .field label {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .field input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      color: var(--text);
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .field input:hover {
+      border-color: #bfd0e3;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .button-primary {
+      background: var(--accent);
+      color: #fff;
+      padding: 11px 15px;
+    }
+
+    .button-primary:hover {
+      background: #1e40af;
+    }
+
+    .button-secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--line);
+      padding: 11px 15px;
+    }
+
+    .button-secondary:hover {
+      background: var(--panel-alt);
+      border-color: #bfd0e3;
+    }
+
+    .button-danger {
+      background: #fff;
+      color: var(--danger);
+      border-color: #f1b2ac;
+      padding: 11px 15px;
+    }
+
+    .button-danger:hover {
+      background: #fff3f2;
+    }
+
+    .status {
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      line-height: 1.5;
+      border: 1px solid transparent;
+      display: none;
+    }
+
+    .status[data-tone="success"] {
+      display: block;
+      background: var(--success-soft);
+      color: var(--success);
+      border-color: #a6f4c5;
+    }
+
+    .status[data-tone="error"] {
+      display: block;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #fecdca;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .meta {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel-alt);
+    }
+
+    .meta span {
+      display: block;
+    }
+
+    .meta-label {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    .meta-value {
+      font-size: 14px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .qr-wrap {
+      display: grid;
+      gap: 14px;
+      justify-items: start;
+    }
+
+    .qr-box {
+      width: min(100%, 280px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .qr-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .placeholder {
+      color: var(--muted);
+      text-align: center;
+      padding: 28px;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+
+    .list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel-alt);
+      font-size: 14px;
+    }
+
+    .empty-note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .helper-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      h1 {
+        font-size: 30px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .page {
+        padding-inline: 14px;
+      }
+
+      .meta-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .panel-header,
+      .panel-body {
+        padding-inline: 16px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        scroll-behavior: auto;
+      }
+
+      button,
+      input {
+        transition: none;
+      }
+
+      button:hover {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="eyebrow">Dynamic QR Workspace</div>
+      <h1>QR Control Panel</h1>
+      <p class="subhead">
+        Create a short redirect, generate a QR image, and manage the destination without reprinting the code.
+        This view is tuned for fast operations: create, inspect, update, delete, and review scan counts in one place.
+      </p>
+    </section>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <section class="layout">
+      <div>
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Create or Update</h2>
+              <p class="panel-note">Paste a destination URL, then optionally set an expiration timestamp.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <form id="qr-form" class="form-grid">
+              <div class="field">
+                <label for="url">Target URL</label>
+                <input id="url" name="url" type="url" placeholder="https://example.com/campaign" required>
+              </div>
+              <div class="field">
+                <label for="expires-at">Expires At</label>
+                <input id="expires-at" name="expires_at" type="datetime-local">
+              </div>
+              <div class="actions">
+                <button id="create-button" class="button-primary" type="submit">Create QR</button>
+                <button id="update-button" class="button-secondary" type="button" disabled>Update Target</button>
+                <button id="delete-button" class="button-danger" type="button" disabled>Delete QR</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Inspect Token</h2>
+              <p class="panel-note">Load an existing token to review metadata and analytics.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="field">
+                <label for="token-input">Token</label>
+                <input id="token-input" type="text" placeholder="Enter token, for example Qq6NY7I">
+              </div>
+              <div class="actions">
+                <button id="load-button" class="button-secondary" type="button">Load Token</button>
+                <button id="copy-button" class="button-secondary" type="button" disabled>Copy Short URL</button>
+                <a id="open-redirect" class="button-secondary" href="#" target="_blank" rel="noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;" aria-disabled="true">Open Redirect</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside>
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Current QR</h2>
+              <p class="panel-note">The active token and QR image update after each successful action.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="qr-wrap">
+              <div class="qr-box" id="qr-box">
+                <div class="placeholder">No QR code yet. Create or load a token to preview it here.</div>
+              </div>
+              <div class="helper-row">
+                <strong id="token-pill">No token selected</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Details</h2>
+              <p class="panel-note">Metadata stays visible so you can double-check the current redirect target.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="meta-grid">
+              <div class="meta">
+                <span class="meta-label">Short URL</span>
+                <span class="meta-value" id="short-url-value">-</span>
+              </div>
+              <div class="meta">
+                <span class="meta-label">Original URL</span>
+                <span class="meta-value" id="original-url-value">-</span>
+              </div>
+              <div class="meta">
+                <span class="meta-label">Expires At</span>
+                <span class="meta-value" id="expires-at-value">-</span>
+              </div>
+              <div class="meta">
+                <span class="meta-label">Status</span>
+                <span class="meta-value" id="mapping-status-value">Idle</span>
+              </div>
+            </div>
+            <h3 class="panel-title" style="margin: 0 0 12px;">Analytics</h3>
+            <div class="meta" style="margin-bottom: 12px;">
+              <span class="meta-label">Total Scans</span>
+              <span class="meta-value" id="total-scans-value">0</span>
+            </div>
+            <ul id="analytics-list" class="list" hidden></ul>
+            <p id="analytics-empty" class="empty-note">No scan data yet.</p>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      token: null,
+      shortUrl: null,
+      qrCodeUrl: null,
+      originalUrl: null,
+    };
+
+    const statusNode = document.getElementById("status");
+    const form = document.getElementById("qr-form");
+    const urlInput = document.getElementById("url");
+    const expiresAtInput = document.getElementById("expires-at");
+    const tokenInput = document.getElementById("token-input");
+    const updateButton = document.getElementById("update-button");
+    const deleteButton = document.getElementById("delete-button");
+    const copyButton = document.getElementById("copy-button");
+    const loadButton = document.getElementById("load-button");
+    const openRedirect = document.getElementById("open-redirect");
+
+    function setStatus(message, tone) {
+      statusNode.textContent = message;
+      statusNode.dataset.tone = tone;
+    }
+
+    function clearStatus() {
+      statusNode.textContent = "";
+      delete statusNode.dataset.tone;
+    }
+
+    function buildShortUrl(token) {
+      return `${window.location.origin}/r/${token}`;
+    }
+
+    function formatDate(value) {
+      if (!value) {
+        return "-";
+      }
+      return new Date(value).toLocaleString();
+    }
+
+    function toApiDateTime(value) {
+      if (!value) {
+        return null;
+      }
+      return new Date(value).toISOString();
+    }
+
+    function syncControls() {
+      const hasToken = Boolean(state.token);
+      updateButton.disabled = !hasToken;
+      deleteButton.disabled = !hasToken;
+      copyButton.disabled = !hasToken;
+      openRedirect.setAttribute("aria-disabled", String(!hasToken));
+      openRedirect.style.pointerEvents = hasToken ? "auto" : "none";
+      openRedirect.style.opacity = hasToken ? "1" : "0.5";
+    }
+
+    function renderQrImage() {
+      const qrBox = document.getElementById("qr-box");
+      const tokenPill = document.getElementById("token-pill");
+      if (!state.token || !state.qrCodeUrl) {
+        qrBox.innerHTML = '<div class="placeholder">No QR code yet. Create or load a token to preview it here.</div>';
+        tokenPill.textContent = "No token selected";
+        return;
+      }
+
+      qrBox.innerHTML = `<img src="${state.qrCodeUrl}" alt="QR code for token ${state.token}">`;
+      tokenPill.textContent = `Token ${state.token}`;
+    }
+
+    function renderDetails(info) {
+      document.getElementById("short-url-value").textContent = state.shortUrl ?? "-";
+      document.getElementById("original-url-value").textContent = info?.original_url ?? state.originalUrl ?? "-";
+      document.getElementById("expires-at-value").textContent = formatDate(info?.expires_at);
+      document.getElementById("mapping-status-value").textContent = info?.is_deleted ? "Deleted" : (state.token ? "Active" : "Idle");
+      urlInput.value = info?.original_url ?? state.originalUrl ?? "";
+      expiresAtInput.value = info?.expires_at ? new Date(info.expires_at).toISOString().slice(0, 16) : "";
+      tokenInput.value = state.token ?? "";
+      openRedirect.href = state.token ? buildShortUrl(state.token) : "#";
+      syncControls();
+      renderQrImage();
+    }
+
+    function renderAnalytics(data) {
+      const totalNode = document.getElementById("total-scans-value");
+      const list = document.getElementById("analytics-list");
+      const empty = document.getElementById("analytics-empty");
+
+      totalNode.textContent = String(data?.total_scans ?? 0);
+      list.innerHTML = "";
+
+      if (!data || !data.scans_by_day || data.scans_by_day.length === 0) {
+        list.hidden = true;
+        empty.hidden = false;
+        return;
+      }
+
+      data.scans_by_day.forEach((row) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<span>${row.date}</span><strong>${row.count} scans</strong>`;
+        list.appendChild(li);
+      });
+
+      list.hidden = false;
+      empty.hidden = true;
+    }
+
+    async function apiFetch(url, options = {}) {
+      const response = await fetch(url, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options,
+      });
+
+      if (!response.ok) {
+        let detail = `Request failed with status ${response.status}`;
+        try {
+          const data = await response.json();
+          detail = data.detail || detail;
+        } catch (_) {
+          detail = await response.text() || detail;
+        }
+        throw new Error(detail);
+      }
+
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        return response.json();
+      }
+      return response;
+    }
+
+    async function loadToken(token) {
+      clearStatus();
+      const trimmed = token.trim();
+      if (!trimmed) {
+        setStatus("Enter a token before loading.", "error");
+        return;
+      }
+
+      const info = await apiFetch(`/api/qr/${trimmed}`);
+      const analytics = await apiFetch(`/api/qr/${trimmed}/analytics`);
+
+      state.token = trimmed;
+      state.shortUrl = buildShortUrl(trimmed);
+      state.qrCodeUrl = `/api/qr/${trimmed}/image`;
+      state.originalUrl = info.original_url;
+
+      renderDetails(info);
+      renderAnalytics(analytics);
+      setStatus(`Loaded token ${trimmed}.`, "success");
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearStatus();
+
+      try {
+        const payload = {
+          url: urlInput.value,
+          expires_at: toApiDateTime(expiresAtInput.value),
+        };
+
+        const result = await apiFetch("/api/qr/create", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+
+        state.token = result.token;
+        state.shortUrl = buildShortUrl(result.token);
+        state.qrCodeUrl = `/api/qr/${result.token}/image`;
+        state.originalUrl = result.original_url;
+
+        const info = await apiFetch(`/api/qr/${result.token}`);
+        const analytics = await apiFetch(`/api/qr/${result.token}/analytics`);
+        renderDetails(info);
+        renderAnalytics(analytics);
+        setStatus(`Created token ${result.token}.`, "success");
+      } catch (error) {
+        setStatus(error.message, "error");
+      }
+    });
+
+    updateButton.addEventListener("click", async () => {
+      if (!state.token) {
+        return;
+      }
+
+      clearStatus();
+      try {
+        const payload = {};
+        if (urlInput.value.trim()) {
+          payload.url = urlInput.value.trim();
+        }
+        payload.expires_at = toApiDateTime(expiresAtInput.value);
+
+        await apiFetch(`/api/qr/${state.token}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+
+        await loadToken(state.token);
+        setStatus(`Updated token ${state.token}.`, "success");
+      } catch (error) {
+        setStatus(error.message, "error");
+      }
+    });
+
+    deleteButton.addEventListener("click", async () => {
+      if (!state.token) {
+        return;
+      }
+
+      clearStatus();
+      try {
+        await apiFetch(`/api/qr/${state.token}`, { method: "DELETE" });
+        renderAnalytics(null);
+        document.getElementById("mapping-status-value").textContent = "Deleted";
+        setStatus(`Deleted token ${state.token}.`, "success");
+      } catch (error) {
+        setStatus(error.message, "error");
+      }
+    });
+
+    loadButton.addEventListener("click", async () => {
+      try {
+        await loadToken(tokenInput.value);
+      } catch (error) {
+        setStatus(error.message, "error");
+      }
+    });
+
+    copyButton.addEventListener("click", async () => {
+      if (!state.shortUrl) {
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(state.shortUrl);
+        setStatus("Short URL copied to clipboard.", "success");
+      } catch (error) {
+        setStatus("Clipboard copy failed in this browser.", "error");
+      }
+    });
+
+    syncControls();
+    renderAnalytics(null);
+    renderDetails(null);
+  </script>
+</body>
+</html>

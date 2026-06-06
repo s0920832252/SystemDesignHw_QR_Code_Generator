@@ -1,9 +1,10 @@
 import io
 from datetime import datetime
+from pathlib import Path
 
 import qrcode
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -19,10 +20,20 @@ router = APIRouter()
 redirect_cache: dict[str, str] = {}
 
 BASE_URL = "http://localhost:8000"
+FRONTEND_PATH = Path(__file__).resolve().parent / "static" / "index.html"
+
+
+@router.get("/", include_in_schema=False)
+def frontend():
+    return FileResponse(FRONTEND_PATH)
+
+
+def _base_url(request: Request) -> str:
+    return str(request.base_url).rstrip("/")
 
 
 @router.post("/api/qr/create", response_model=CreateResponse)
-def create_qr(req: CreateRequest, db: Session = Depends(get_db)):
+def create_qr(req: CreateRequest, request: Request, db: Session = Depends(get_db)):
     try:                                                                                                                                                           
         normalized_url = validate_url(req.url)                
     except ValueError as e:                                                                                                                                        
@@ -37,7 +48,8 @@ def create_qr(req: CreateRequest, db: Session = Depends(get_db)):
     db.add(mapping)
     db.commit()
 
-    short_url = f"{BASE_URL}/r/{token}"
+    base_url = _base_url(request)
+    short_url = f"{base_url}/r/{token}"
 
     # Warm cache
     redirect_cache[token] = normalized_url
@@ -45,7 +57,7 @@ def create_qr(req: CreateRequest, db: Session = Depends(get_db)):
     return CreateResponse(
         token=token,
         short_url=short_url,
-        qr_code_url=f"{BASE_URL}/api/qr/{token}/image",
+        qr_code_url=f"{base_url}/api/qr/{token}/image",
         original_url=normalized_url,
     )
 
@@ -113,9 +125,9 @@ def delete_qr(token: str, db: Session = Depends(get_db)):
 
 
 @router.get("/api/qr/{token}/image")
-def get_qr_image(token: str, db: Session = Depends(get_db)):
+def get_qr_image(token: str, request: Request, db: Session = Depends(get_db)):
     _get_mapping_or_404(token, db)
-    short_url = f"{BASE_URL}/r/{token}"
+    short_url = f"{_base_url(request)}/r/{token}"
 
     img = qrcode.make(short_url)
     buf = io.BytesIO()
